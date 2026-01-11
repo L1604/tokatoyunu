@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Eliçeviği Tokatla</title>
+  <style>
+    :root{
+      --bg:#0f1220;
+      --card: rgba(255,255,255,0.08);
+      --border: rgba(255,255,255,0.14);
+      --text: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.70);
+      --shadow: 0 14px 40px rgba(0,0,0,0.40);
+      --radius: 18px;
+    }
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(1100px 700px at 20% 10%, rgba(120,120,255,0.35), transparent 55%),
+        radial-gradient(900px 600px at 80% 30%, rgba(255,120,200,0.22), transparent 60%),
+        radial-gradient(800px 600px at 50% 90%, rgba(120,255,200,0.18), transparent 60%),
+        var(--bg);
+      display:grid;
+      place-items:center;
+      padding: 16px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .app{
+      width: min(980px, 100%);
+      display:grid;
+      gap: 14px;
+    }
+    header{
+      display:flex;
+      justify-content:space-between;
+      align-items:baseline;
+      gap:12px;
+      padding: 6px 2px;
+    }
+    h1{
+      margin:0;
+      font-size: clamp(20px, 3.6vw, 34px);
+      letter-spacing: 0.2px;
+    }
+    .score{
+      color: var(--muted);
+      font-size: clamp(14px, 2.6vw, 18px);
+      white-space: nowrap;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 820px){
+      .grid{ grid-template-columns: 1fr; }
+    }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+
+    .stage{
+      padding: 14px;
+      display:grid;
+      place-items:center;
+      min-height: 360px;
+    }
+
+    /* Tokatlanan alan */
+    .target{
+      width: min(360px, 82vw);
+      aspect-ratio: 1 / 1;
+      border-radius: 22px;
+      overflow:hidden;
+      position:relative;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.06);
+      box-shadow: 0 14px 40px rgba(0,0,0,0.35);
+      user-select:none;
+      -webkit-user-select:none;
+      cursor:pointer;
+      transform: translateZ(0);
+    }
+    .target img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:block;
+      transform: translateZ(0);
+    }
+
+    .shake{ animation: shake 120ms linear; }
+    @keyframes shake{
+      0%{ transform: translateX(0) rotate(0deg); }
+      25%{ transform: translateX(-9px) rotate(-1deg); }
+      50%{ transform: translateX(9px) rotate(1deg); }
+      75%{ transform: translateX(-7px) rotate(-1deg); }
+      100%{ transform: translateX(0) rotate(0deg); }
+    }
+
+    /* Flash */
+    .flash{
+      position:absolute; inset:0;
+      background: rgba(255,255,255,0.16);
+      opacity:0;
+      pointer-events:none;
+    }
+    .flash.on{ animation: flash 110ms ease-out; }
+    @keyframes flash{
+      0%{ opacity:0; }
+      30%{ opacity:1; }
+      100%{ opacity:0; }
+    }
+
+    /* ŞLAP yazısı */
+    .slapText{
+      position:absolute;
+      left:50%; top:50%;
+      transform: translate(-50%,-50%) scale(0.8);
+      font-weight: 900;
+      letter-spacing: .8px;
+      font-size: 28px;
+      text-shadow: 0 10px 26px rgba(0,0,0,0.65);
+      opacity:0;
+      pointer-events:none;
+      white-space:nowrap;
+    }
+    .slapText.show{ animation: slapPop 420ms ease-out; }
+    @keyframes slapPop{
+      0%{ opacity:0; transform: translate(-50%,-50%) scale(0.65) rotate(-8deg); }
+      15%{ opacity:1; transform: translate(-50%,-55%) scale(1.05) rotate(2deg); }
+      100%{ opacity:0; transform: translate(-50%,-75%) scale(0.95) rotate(0deg); }
+    }
+
+    /* El efekti (dokunma noktasında çıkar) */
+    .handFX{
+      position:absolute;
+      left:0; top:0;
+      transform: translate(-50%,-50%) scale(0.6);
+      opacity:0;
+      pointer-events:none;
+      filter: drop-shadow(0 10px 18px rgba(0,0,0,0.55));
+      will-change: transform, opacity;
+    }
+    .handFX.show{ animation: hand 380ms ease-out; }
+    @keyframes hand{
+      0%   { opacity:0; transform: translate(-50%,-50%) scale(0.55) rotate(-18deg); }
+      15%  { opacity:1; transform: translate(-50%,-55%) scale(1.05) rotate(6deg); }
+      100% { opacity:0; transform: translate(-50%,-75%) scale(0.95) rotate(0deg); }
+    }
+
+    /* Halka efekti */
+    .ring{
+      position:absolute;
+      width: 22px; height: 22px;
+      border-radius: 999px;
+      border: 2px solid rgba(255,255,255,0.7);
+      transform: translate(-50%,-50%) scale(0.6);
+      opacity:0;
+      pointer-events:none;
+    }
+    .ring.show{ animation: ring 360ms ease-out; }
+    @keyframes ring{
+      0%{ opacity:0; transform: translate(-50%,-50%) scale(0.5); }
+      15%{ opacity:1; }
+      100%{ opacity:0; transform: translate(-50%,-50%) scale(3.2); }
+    }
+
+    /* Kontroller */
+    .controls{
+      padding: 14px;
+      display:grid;
+      gap: 12px;
+      align-content: start;
+    }
+    .row{ display:grid; gap:8px; }
+    .muted{ color: var(--muted); font-size: 12.5px; line-height:1.35; }
+
+    .toggles{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px 12px;
+      align-items:center;
+    }
+    .toggle{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,0.16);
+      user-select:none;
+    }
+    .toggle input{ transform: scale(1.1); }
+
+    .btns{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+    button{
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.10);
+      color: var(--text);
+      padding: 12px 12px;
+      border-radius: 14px;
+      font-weight: 650;
+      cursor:pointer;
+    }
+    button:active{ transform: scale(0.98); }
+    button:hover{ background: rgba(255,255,255,0.14); }
+
+    .footer{
+      padding: 12px 14px;
+      border-top: 1px solid rgba(255,255,255,0.10);
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header>
+      <h1>🖐️ Tokat Oyunu</h1>
+      <div class="score" id="score">Skor: 0</div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <div class="stage">
+          <div class="target" id="target" role="button" aria-label="Tokatla">
+            <img src="face.png" alt="Surat" />
+            <div class="flash" id="flash"></div>
+
+            <div class="slapText" id="slapText">ŞLAP!</div>
+
+            <!-- El SVG (emoji yerine sabit görünüm) -->
+            <div class="handFX" id="handFX" aria-hidden="true">
+              <svg width="86" height="86" viewBox="0 0 86 86" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M37 10c3 0 5 2 5 5v22" stroke="white" stroke-opacity="0.95" stroke-width="6" stroke-linecap="round"/>
+                <path d="M48 13c3 0 5 2 5 5v19" stroke="white" stroke-opacity="0.95" stroke-width="6" stroke-linecap="round"/>
+                <path d="M59 18c3 0 5 2 5 5v20" stroke="white" stroke-opacity="0.95" stroke-width="6" stroke-linecap="round"/>
+                <path d="M27 18c3 0 5 2 5 5v22" stroke="white" stroke-opacity="0.95" stroke-width="6" stroke-linecap="round"/>
+                <path d="M26 44c-6 0-9 4-9 10 0 16 14 25 28 25 22 0 31-15 31-28V33c0-3-2-5-5-5s-5 2-5 5v12" stroke="white" stroke-opacity="0.95" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M22 49l9 9" stroke="white" stroke-opacity="0.65" stroke-width="5" stroke-linecap="round"/>
+              </svg>
+            </div>
+
+            <div class="ring" id="ring" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="footer">
+          Mobil ipucu: iOS/Safari’de ses için ilk dokunuş AudioContext’i “uyandırır”. İlk tokat sessiz olursa bir kez daha dokun.
+        </div>
+      </section>
+
+      <aside class="card">
+        <div class="controls">
+          <div class="toggles">
+            <div class="toggle">
+              <input id="soundToggle" type="checkbox" checked />
+              <label for="soundToggle" style="margin:0">Ses</label>
+            </div>
+            <div class="toggle">
+              <input id="vibeToggle" type="checkbox" checked />
+              <label for="vibeToggle" style="margin:0">Titreşim</label>
+            </div>
+          </div>
+
+          <div class="btns">
+            <button id="resetBtn" type="button">Sıfırla</button>
+            <button id="fullscreenBtn" type="button">Tam Ekran</button>
+          </div>
+
+          <div class="row">
+            <div class="muted">
+              <b>Ses dosyası (opsiyonel):</b> Repo’ya <code>slap.mp3</code> koyarsan o çalar.
+              Koymazsan oyun otomatik “slap” sesi üretir.
+            </div>
+            <div class="muted">
+              <b>PNG:</b> Repo’da dosya adı kesin <code>face.png</code> olmalı.
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Opsiyonel dosya varsa çalışır -->
+  <audio id="slapAudio" src="slap.mp3" preload="auto"></audio>
+
+  <script>
+    let score = 0;
+    let audioCtx = null;
+    let canUseFileAudio = true;
+
+    const target = document.getElementById("target");
+    const scoreEl = document.getElementById("score");
+    const flash = document.getElementById("flash");
+    const slapText = document.getElementById("slapText");
+    const handFX = document.getElementById("handFX");
+    const ring = document.getElementById("ring");
+    const slapAudio = document.getElementById("slapAudio");
+
+    const soundToggle = document.getElementById("soundToggle");
+    const vibeToggle = document.getElementById("vibeToggle");
+    const resetBtn = document.getElementById("resetBtn");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+
+    // Eğer slap.mp3 yoksa/404 ise fallback kullanacağız:
+    slapAudio.addEventListener("error", () => { canUseFileAudio = false; });
+
+    function setScore(v){
+      score = v;
+      scoreEl.textContent = "Skor: " + score;
+    }
+
+    function ensureAudioContext(){
+      if (!audioCtx){
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended"){
+        audioCtx.resume().catch(()=>{});
+      }
+    }
+
+    // Otomatik slap sesi: kısa noise + envelope + bandpass
+    function playGeneratedSlap(){
+      if (!audioCtx) return;
+
+      const duration = 0.085;
+      const sr = audioCtx.sampleRate;
+      const buffer = audioCtx.createBuffer(1, Math.floor(sr * duration), sr);
+      const data = buffer.getChannelData(0);
+
+      for (let i = 0; i < data.length; i++){
+        data[i] = (Math.random() * 2 - 1);
+      }
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 950;
+      filter.Q.value = 1.1;
+
+      const gain = audioCtx.createGain();
+      const now = audioCtx.currentTime;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.60, now + 0.010);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      src.start(now);
+      src.stop(now + duration);
+    }
+
+    function playSlap(){
+      if (!soundToggle.checked) return;
+      ensureAudioContext();
+
+      // Dosya varsa onu dene, olmazsa generated
+      if (canUseFileAudio){
+        try{
+          slapAudio.currentTime = 0;
+          slapAudio.play().catch(() => {
+            if (audioCtx) playGeneratedSlap();
+          });
+          return;
+        }catch{
+          // continue to fallback
+        }
+      }
+      if (audioCtx) playGeneratedSlap();
+    }
+
+    function vibrate(){
+      if (!vibeToggle.checked) return;
+      if (navigator.vibrate) navigator.vibrate(30);
+    }
+
+    function triggerFX(clientX, clientY){
+      const rect = target.getBoundingClientRect();
+      const x = Math.min(Math.max(clientX - rect.left, 18), rect.width - 18);
+      const y = Math.min(Math.max(clientY - rect.top, 18), rect.height - 18);
+
+      // flash
+      flash.classList.remove("on");
+      void flash.offsetWidth;
+      flash.classList.add("on");
+
+      // shake
+      target.classList.remove("shake");
+      void target.offsetWidth;
+      target.classList.add("shake");
+
+      // slap text center-ish but slightly toward tap
+      slapText.style.left = x + "px";
+      slapText.style.top = y + "px";
+      slapText.classList.remove("show");
+      void slapText.offsetWidth;
+      slapText.classList.add("show");
+
+      // hand
+      handFX.style.left = x + "px";
+      handFX.style.top = y + "px";
+      handFX.classList.remove("show");
+      void handFX.offsetWidth;
+      handFX.classList.add("show");
+
+      // ring
+      ring.style.left = x + "px";
+      ring.style.top = y + "px";
+      ring.classList.remove("show");
+      void ring.offsetWidth;
+      ring.classList.add("show");
+    }
+
+    let lastTs = 0;
+    function slap(e){
+      const now = performance.now();
+      if (now - lastTs < 25) return; // çok hızlı spam engeli
+      lastTs = now;
+
+      setScore(score + 1);
+      playSlap();
+      vibrate();
+
+      triggerFX(e.clientX, e.clientY);
+    }
+
+    // Mobil + desktop tek event:
+    target.addEventListener("pointerdown", (e) => {
+      if (e.isPrimary === false) return;
+      slap(e);
+    });
+
+    // İlk etkileşimde audio context uyansın (iOS için)
+    document.addEventListener("pointerdown", () => {
+      ensureAudioContext();
+    }, { once: true });
+
+    resetBtn.addEventListener("click", () => setScore(0));
+
+    fullscreenBtn.addEventListener("click", async () => {
+      try{
+        if (!document.fullscreenElement){
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      }catch{}
+    });
+
+    setScore(0);
+  </script>
+</body>
+</html>
